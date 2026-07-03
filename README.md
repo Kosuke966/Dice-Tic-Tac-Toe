@@ -1,179 +1,115 @@
 import random
-import json
 
-print("===================================")
-print("      ⚔️ SHADOW KINGDOM RPG ⚔️     ")
-print("===================================\n")
+# Create board
+board = [" " for _ in range(9)]
 
-# -------------------
-# SAVE SYSTEM
-# -------------------
-def save_game():
-    data = player
-    with open("save.json", "w") as f:
-        json.dump(data, f)
-    print("💾 Game saved.")
+def print_board():
+    print()
+    for i in range(3):
+        print(f" {board[i*3]} | {board[i*3+1]} | {board[i*3+2]}")
+        if i < 2:
+            print("---+---+---")
+    print()
 
-def load_game():
-    global player
-    try:
-        with open("save.json", "r") as f:
-            player = json.load(f)
-        print("📂 Save loaded.")
-    except:
-        print("No save file found.")
+def show_positions():
+    print("Board Positions")
+    print(" 1 | 2 | 3")
+    print("---+---+---")
+    print(" 4 | 5 | 6")
+    print("---+---+---")
+    print(" 7 | 8 | 9")
+    print()
 
-# -------------------
-# PLAYER
-# -------------------
-player = {
-    "hp": 120,
-    "max_hp": 120,
-    "level": 1,
-    "xp": 0,
-    "gold": 20,
-    "potions": 2,
-    "weapon": "Rusty Sword",
-    "alive": True
-}
+def check_winner(symbol):
+    wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ]
 
-# -------------------
-# CORE SYSTEMS
-# -------------------
-def damage(min_dmg, max_dmg):
-    return random.randint(min_dmg, max_dmg)
+    for combo in wins:
+        if all(board[i] == symbol for i in combo):
+            return True
+    return False
 
-def level_up():
-    player["level"] += 1
-    player["max_hp"] += 25
-    player["hp"] = player["max_hp"]
-    player["xp"] = 0
-    print("\n🌟 LEVEL UP!")
-    print(f"You are now level {player['level']}.")
+def board_full():
+    return " " not in board
 
-def fight(enemy_name, enemy_hp, min_dmg, max_dmg):
-    print(f"\n👾 {enemy_name} appears!")
+players = [
+    ("Player 1", "X"),
+    ("Player 2", "O")
+]
 
-    while enemy_hp > 0 and player["hp"] > 0:
+show_positions()
 
-        print("\n--- STATUS ---")
-        print(f"HP: {player['hp']}/{player['max_hp']} | Level: {player['level']}")
-        print(f"Enemy HP: {enemy_hp}")
-        print(f"Weapon: {player['weapon']} | Potions: {player['potions']}")
+round_number = 0
 
-        print("\n1. Attack")
-        print("2. Heal")
-        print("3. Run")
+while True:
 
-        c = input("> ")
+    print_board()
 
-        if c == "1":
-            dmg = damage(10, 25)
-            if random.random() < 0.10:
-                print("💥 CRITICAL HIT!")
-                dmg *= 2
-            enemy_hp -= dmg
-            print(f"You deal {dmg} damage!")
+    first = round_number % 2
+    second = 1 - first
 
-        elif c == "2":
-            if player["potions"] > 0:
-                heal = random.randint(20, 40)
-                player["hp"] = min(player["max_hp"], player["hp"] + heal)
-                player["potions"] -= 1
-                print(f"✨ You heal {heal} HP!")
+    first_name, first_symbol = players[first]
+    second_name, second_symbol = players[second]
+
+    print(f"----- {first_name} rolls first -----")
+
+    while True:
+        input(f"{first_name}, press Enter to roll...")
+        roll1 = random.randint(1, 6)
+        print(f"{first_name} rolled {roll1}")
+
+        input(f"{second_name}, press Enter to roll...")
+        roll2 = random.randint(1, 6)
+        print(f"{second_name} rolled {roll2}")
+
+        if roll1 > roll2:
+            winner_name = first_name
+            winner_symbol = first_symbol
+            break
+
+        elif roll2 > roll1:
+            winner_name = second_name
+            winner_symbol = second_symbol
+            break
+
+        else:
+            print("\nTie! Roll again.\n")
+
+    print(f"\n{winner_name} won the dice roll!")
+
+    while True:
+        try:
+            pos = int(input(f"{winner_name}, choose a position (1-9): ")) - 1
+
+            if pos < 0 or pos > 8:
+                print("Invalid position.")
+
+            elif board[pos] != " ":
+                print("That position is already taken.")
+
             else:
-                print("No potions!")
+                board[pos] = winner_symbol
+                break
 
-        elif c == "3":
-            if random.random() < 0.5:
-                print("🏃 You escaped!")
-                return False
-            else:
-                print("❌ Failed to escape!")
+        except ValueError:
+            print("Enter a number from 1 to 9.")
 
-        # enemy attack
-        if enemy_hp > 0:
-            dmg = damage(min_dmg, max_dmg)
-            player["hp"] -= dmg
-            print(f"Enemy hits you for {dmg} damage!")
+    if check_winner("X"):
+        print_board()
+        print("Player 1 (X) wins!")
+        break
 
-        if player["hp"] <= 0:
-            player["alive"] = False
-            print("\n💀 You died...")
-            return False
+    if check_winner("O"):
+        print_board()
+        print("Player 2 (O) wins!")
+        break
 
-    print(f"\n✅ {enemy_name} defeated!")
-    player["xp"] += 50
-    player["gold"] += random.randint(10, 30)
+    if board_full():
+        print_board()
+        print("It's a draw!")
+        break
 
-    if player["xp"] >= 100:
-        level_up()
-
-    return True
-
-# -------------------
-# STORY SYSTEM
-# -------------------
-def intro():
-    print("📜 STORY:")
-    print("The Shadow Kingdom has fallen into darkness.")
-    print("Monsters roam freely, and the King has vanished.")
-    print("You are a wandering warrior chosen to restore balance...\n")
-    input("Press Enter to begin your journey...")
-
-def village():
-    print("\n🏡 You arrive at a small village.")
-    print("Villagers beg you to help them.")
-    print("A goblin is attacking nearby farms.")
-
-    choice = input("Help? (yes/no): ")
-
-    if choice == "yes":
-        fight("Goblin Raider", 60, 8, 15)
-    else:
-        print("You ignored the villagers...")
-
-def forest():
-    print("\n🌲 You enter the cursed forest.")
-    print("Strange whispers surround you.")
-
-    fight("Forest Wolf", 80, 10, 18)
-
-def cave():
-    print("\n🕳️ You enter a dark cave.")
-    print("Something massive is breathing inside...")
-
-    fight("Cave Troll", 120, 12, 22)
-
-def boss_castle():
-    print("\n🏰 You reach the Dark Castle.")
-    print("The final enemy awaits...")
-
-    print("\n🔥 FINAL BOSS: THE SHADOW KING 🔥")
-
-    fight("Shadow King", 200, 15, 30)
-
-    if player["alive"]:
-        print("\n🏆 YOU DEFEATED THE SHADOW KING!")
-        print("🌅 Light returns to the kingdom.")
-        print("YOU ARE A LEGEND.")
-
-# -------------------
-# GAME FLOW
-# -------------------
-intro()
-
-village()
-
-if player["alive"]:
-    forest()
-
-if player["alive"]:
-    cave()
-
-if player["alive"]:
-    boss_castle()
-
-print("\n=== GAME OVER ===")
-print(f"Final Level: {player['level']}")
-print(f"Gold: {player['gold']}")
+    round_number += 1
